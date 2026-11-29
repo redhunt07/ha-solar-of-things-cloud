@@ -81,7 +81,7 @@ Two setup methods are offered:
 
 The account password is hashed locally with MD5 — the digest the vendor endpoint expects — and only the digest is stored in the config entry. The clear-text password is never stored, logged or sent anywhere.
 
-Setup also succeeds while the inverter is asleep or offline: the device ID and credentials are validated against the cloud even if the latest sample is older than the normal 10-minute freshness window. During polling, stale samples are still rejected so they are never shown as false zeros.
+Setup also succeeds while the inverter is asleep or offline. The cloud can return `code: 71000` ("Device is offline") with no telemetry; that still proves the device ID exists and the credentials are valid. A wrong device ID (`code: 20206`) is rejected. During polling, stale samples are still rejected so they are never shown as false zeros.
 
 ## Obtaining the device ID
 
@@ -195,7 +195,7 @@ Found a security issue? Please open a **private security advisory** on GitHub in
 ## Development
 
 ```sh
-python3 -m unittest discover -s tests -t . -v   # 31 offline tests
+python3 -m unittest discover -s tests -t . -v   # 34 offline tests
 ruff check . && ruff format --check .
 ```
 

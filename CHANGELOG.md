@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.2] — 2026-11-29
+
+### Fixed
+
+- Setup and reauthentication now accept the cloud's `code: 71000`
+  ("Device is offline") as proof that the device ID exists and the session is
+  valid. Previously an inverter that was switched off returned no telemetry
+  and setup failed with the misleading `cannot_connect` error even with
+  correct credentials. A wrong device ID (`code: 20206`) is still rejected.
+- The entry may show "retrying setup" until the inverter reports again; this
+  is expected while it is offline, and sensors return with the next sample.
+- Added offline-device, unknown-device and stale-sample setup tests; the
+  offline suite now has 34 tests.
+
 ## [1.1.1] — 2026-11-29
 
 ### Fixed

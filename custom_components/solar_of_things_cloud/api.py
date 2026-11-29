@@ -124,21 +124,37 @@ class SolarApi:
         self, *, max_age: int | None = MAX_TELEMETRY_AGE
     ) -> Telemetry:
         """Return one validated sample, renewing the session at most once."""
+        payload = await self._async_get_payload()
+        return parse_state(payload, max_age=max_age)
+
+    async def async_validate_device(self) -> None:
+        """Validate the device ID and credentials, tolerating an offline device.
+
+        The cloud returns application ``code: 71000`` when the inverter is
+        offline. That still proves the device ID exists and the session is
+        valid, so setup can proceed while the coordinator waits for the next
+        sample. A wrong device ID returns ``20206`` and is rejected.
+        """
+        payload = await self._async_get_payload()
+        if isinstance(payload, dict) and payload.get("code") == 71000:
+            return
+        parse_state(payload, max_age=None)
+
+    async def _async_get_payload(self) -> Any:
+        """Fetch the raw telemetry payload, renewing the session once."""
         token = await self._auth.async_get_token() if self._auth else self._token
         if not token:
             raise AuthenticationError("No session token available")
         try:
-            return await self._async_get_state(token, max_age=max_age)
+            return await self._async_request(token)
         except AuthenticationError:
             if self._auth is None:
                 raise
             # At most one renewal and one retry, never an unbounded loop.
             token = await self._auth.async_get_token(rejected=token)
-            return await self._async_get_state(token, max_age=max_age)
+            return await self._async_request(token)
 
-    async def _async_get_state(
-        self, token: str, *, max_age: int | None = MAX_TELEMETRY_AGE
-    ) -> Telemetry:
+    async def _async_request(self, token: str) -> Any:
         async with self._session.get(
             BASE_URL + TELEMETRY_PATH,
             params={"deviceId": self._device_id},
@@ -158,4 +174,4 @@ class SolarApi:
 
         if isinstance(payload, dict) and payload.get("code") == 9:
             raise AuthenticationError("Cloud session expired")
-        return parse_state(payload, max_age=max_age)
+        return payload

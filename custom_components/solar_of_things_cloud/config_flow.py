@@ -64,11 +64,11 @@ async def _validate_account(
     credentials = await async_login(
         session, data["account"], hash_password(data["password"])
     )
-    # Setup must succeed while the inverter is asleep/offline; a stale sample
-    # still proves the device ID and the credentials are valid.
+    # Setup must succeed while the inverter is asleep/offline: the cloud can
+    # return no telemetry (code 71000) even when the device ID is valid.
     await SolarApi(
         session, data["device_id"], token=credentials["token"]
-    ).async_get_state(max_age=None)
+    ).async_validate_device()
     return {
         "device_id": data["device_id"],
         "account": credentials.get("account") or data["account"],
@@ -86,7 +86,7 @@ async def _validate_tokens(hass: HomeAssistant, data: dict[str, Any]) -> dict[st
         stored.update(updated)
 
     auth = CloudAuth(session, stored, _save)
-    await SolarApi(session, data["device_id"], auth).async_get_state(max_age=None)
+    await SolarApi(session, data["device_id"], auth).async_validate_device()
     return stored
 
 
@@ -183,7 +183,7 @@ class SolarConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 )
                 await SolarApi(
                     session, entry.data["device_id"], token=credentials["token"]
-                ).async_get_state(max_age=None)
+                ).async_validate_device()
             except AuthenticationError:
                 errors["base"] = "invalid_auth"
             except (TimeoutError, ApiError, ClientError, ValueError):
@@ -231,9 +231,7 @@ class SolarConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
                 auth = CloudAuth(session, stored, _save)
                 await auth.async_get_token(rejected=data["token"])
-                await SolarApi(session, data["device_id"], auth).async_get_state(
-                    max_age=None
-                )
+                await SolarApi(session, data["device_id"], auth).async_validate_device()
             except AuthenticationError:
                 errors["base"] = "invalid_auth"
             except (TimeoutError, ApiError, ClientError, ValueError):

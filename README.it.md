@@ -65,7 +65,7 @@ Sono disponibili due metodi:
 
 La password viene trasformata in hash MD5 in locale — il digest atteso dall'endpoint del fornitore — e nella config entry si conserva solo il digest. La password in chiaro non viene mai salvata, registrata nei log né inviata.
 
-Il setup riesce anche mentre l'inverter è spento o offline: ID dispositivo e credenziali vengono validati sul cloud anche se l'ultimo campione è più vecchio della normale finestra di freschezza di 10 minuti. Durante il polling i campioni vecchi vengono comunque rifiutati, così non appaiono mai come zeri falsi.
+Il setup riesce anche mentre l'inverter è spento o offline. Il cloud può rispondere `code: 71000` ("Device is offline") senza telemetria: ciò dimostra comunque che l'ID dispositivo esiste e che le credenziali sono valide. Un ID errato (`code: 20206`) viene rifiutato. Durante il polling i campioni vecchi vengono comunque rifiutati, così non appaiono mai come zeri falsi.
 
 ## Ottenere l'ID dispositivo
 
@@ -179,7 +179,7 @@ Problema di sicurezza? Apri una **security advisory privata** su GitHub invece d
 ## Sviluppo
 
 ```sh
-python3 -m unittest discover -s tests -t . -v   # 31 test offline
+python3 -m unittest discover -s tests -t . -v   # 34 test offline
 ruff check . && ruff format --check .
 ```
 

@@ -146,6 +146,34 @@ class AuthTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(AuthenticationError):
             await api.async_get_state()
 
+    async def test_validate_device_accepts_offline_device(self) -> None:
+        api = SolarApi(
+            FakeSession([FakeResponse({"code": 71000, "data": None})]),
+            "123",
+            token="access",
+        )
+        self.assertIsNone(await api.async_validate_device())
+
+    async def test_validate_device_rejects_unknown_device(self) -> None:
+        api = SolarApi(
+            FakeSession([FakeResponse({"code": 20206, "data": None})]),
+            "123",
+            token="access",
+        )
+        with self.assertRaises(ApiError):
+            await api.async_validate_device()
+
+    async def test_validate_device_accepts_stale_sample(self) -> None:
+        payload = {
+            "code": 0,
+            "data": {
+                "time": "2020-01-01T00:00:00+00:00",
+                "fields": {"batteryVoltage": {"unit": "V", "value": 26.4}},
+            },
+        }
+        api = SolarApi(FakeSession([FakeResponse(payload)]), "123", token="access")
+        self.assertIsNone(await api.async_validate_device())
+
     async def test_retry_is_bounded(self) -> None:
         session = FakeSession(
             [FakeResponse({"code": 9}), renewed(), FakeResponse({"code": 9})]
