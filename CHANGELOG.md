@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] — 2026-11-29
+
+### Fixed
+
+- Setup and reauthentication no longer fail when the inverter is asleep or
+  offline and the cloud's latest sample is older than the normal 10-minute
+  freshness window. The device ID and credentials are still validated; the
+  freshness guard remains active during normal polling, so stale samples are
+  still rejected at runtime instead of being shown as zeros.
+- The setup flow no longer rejects a sample whose timestamp is slightly in the
+  future (clock skew); runtime freshness checks are unchanged.
+
+### Tests
+
+- Added stale/future setup coverage; the offline suite now has 31 tests.
+
 ## [1.1.0] — 2026-11-09
 
 ### Added

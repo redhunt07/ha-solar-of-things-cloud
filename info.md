@@ -8,7 +8,7 @@ Read-only cloud telemetry for Solar of Things (Siseli) inverters: battery, grid,
 - **Automatic session recovery** before expiry, with one bounded retry and rotated tokens persisted.
 - **Account login** (password hashed locally, only the digest stored) or an existing session token.
 - **Reauthentication flow** if the password changes or the session is revoked.
-- **Data quality guards**: stale samples, wrong units and non-numeric values are rejected, never shown as zeros.
+- **Data quality guards**: stale samples, wrong units and non-numeric values are rejected during polling, never shown as zeros. Setup still works while the inverter is asleep or offline.
 - **No writes** to the inverter.
 
 ## Installation

@@ -63,6 +63,18 @@ class ParserTests(unittest.TestCase):
         with self.assertRaises(api.ApiError):
             api.parse_state(self.payload, now=self.stamp - timedelta(hours=1))
 
+    def test_stale_sample_is_accepted_for_setup(self) -> None:
+        result = api.parse_state(
+            self.payload, now=self.stamp + timedelta(hours=8), max_age=None
+        )
+        self.assertEqual(len(result["values"]), 18)
+
+    def test_future_sample_is_accepted_for_setup(self) -> None:
+        result = api.parse_state(
+            self.payload, now=self.stamp - timedelta(hours=1), max_age=None
+        )
+        self.assertEqual(len(result["values"]), 18)
+
     def test_small_clock_skew_is_tolerated(self) -> None:
         result = api.parse_state(self.payload, now=self.stamp + timedelta(seconds=60))
         self.assertEqual(len(result["values"]), 18)

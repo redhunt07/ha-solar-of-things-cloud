@@ -61,12 +61,17 @@ def _numeric_value(field: Any) -> float | None:
 
 
 def parse_state(
-    payload: Any, *, now: datetime | None = None, max_age: int = MAX_TELEMETRY_AGE
+    payload: Any,
+    *,
+    now: datetime | None = None,
+    max_age: int | None = MAX_TELEMETRY_AGE,
 ) -> Telemetry:
     """Validate a vendor payload and extract only the verified sensor keys.
 
     A malformed, stale or future-dated sample raises ``ApiError`` so it can
-    never be turned into false zeros in Home Assistant.
+    never be turned into false zeros in Home Assistant. ``max_age=None``
+    disables the freshness check, which setup uses because the inverter may
+    be asleep or offline while the credentials are still valid.
     """
     if not isinstance(payload, dict) or payload.get("code") != 0:
         raise ApiError("Cloud returned an unsuccessful response")
@@ -78,8 +83,11 @@ def parse_state(
     stamp = _parse_timestamp(data.get("time"))
     reference = now or datetime.now(UTC)
     age = (reference - stamp).total_seconds()
-    if age > max_age or age < -CLOCK_SKEW_TOLERANCE:
-        raise ApiError("Telemetry is stale or timestamp is in the future")
+    if max_age is not None:
+        if age > max_age:
+            raise ApiError("Telemetry is stale")
+        if age < -CLOCK_SKEW_TOLERANCE:
+            raise ApiError("Telemetry timestamp is in the future")
 
     values: dict[str, float] = {}
     fields = data["fields"]
@@ -112,21 +120,25 @@ class SolarApi:
         self._auth = auth
         self._token = token
 
-    async def async_get_state(self) -> Telemetry:
+    async def async_get_state(
+        self, *, max_age: int | None = MAX_TELEMETRY_AGE
+    ) -> Telemetry:
         """Return one validated sample, renewing the session at most once."""
         token = await self._auth.async_get_token() if self._auth else self._token
         if not token:
             raise AuthenticationError("No session token available")
         try:
-            return await self._async_get_state(token)
+            return await self._async_get_state(token, max_age=max_age)
         except AuthenticationError:
             if self._auth is None:
                 raise
             # At most one renewal and one retry, never an unbounded loop.
             token = await self._auth.async_get_token(rejected=token)
-            return await self._async_get_state(token)
+            return await self._async_get_state(token, max_age=max_age)
 
-    async def _async_get_state(self, token: str) -> Telemetry:
+    async def _async_get_state(
+        self, token: str, *, max_age: int | None = MAX_TELEMETRY_AGE
+    ) -> Telemetry:
         async with self._session.get(
             BASE_URL + TELEMETRY_PATH,
             params={"deviceId": self._device_id},
@@ -146,4 +158,4 @@ class SolarApi:
 
         if isinstance(payload, dict) and payload.get("code") == 9:
             raise AuthenticationError("Cloud session expired")
-        return parse_state(payload)
+        return parse_state(payload, max_age=max_age)

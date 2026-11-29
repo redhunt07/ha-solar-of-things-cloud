@@ -65,6 +65,8 @@ Sono disponibili due metodi:
 
 La password viene trasformata in hash MD5 in locale — il digest atteso dall'endpoint del fornitore — e nella config entry si conserva solo il digest. La password in chiaro non viene mai salvata, registrata nei log né inviata.
 
+Il setup riesce anche mentre l'inverter è spento o offline: ID dispositivo e credenziali vengono validati sul cloud anche se l'ultimo campione è più vecchio della normale finestra di freschezza di 10 minuti. Durante il polling i campioni vecchi vengono comunque rifiutati, così non appaiono mai come zeri falsi.
+
 ## Ottenere l'ID dispositivo
 
 L'ID dispositivo è l'identificativo numerico dell'inverter, non il seriale stampato sull'etichetta: è lo stesso valore che l'app usa come `deviceId`.
@@ -138,7 +140,8 @@ Attenzione: sono **stime**. I campioni cloud arrivano circa ogni 5 minuti, la po
 | Sintomo | Significato | Azione |
 | :--- | :--- | :--- |
 | `invalid_auth` in configurazione | Sessione scaduta, revocata o token errato | Recupera una coppia di token nuova e riprova |
-| `cannot_connect` | Cloud irraggiungibile, ID errato o campione vecchio | Controlla connettività, ID e stato dell'inverter nell'app |
+| `cannot_connect` | Cloud irraggiungibile o ID errato | Controlla connettività e l'ID numerico; il setup riesce anche se l'inverter è offline |
+| Entità non disponibili mentre l'inverter è spento | L'ultimo campione cloud è più vecchio di 10 minuti | Atteso di notte/offline; i valori tornano quando l'inverter riporta |
 | Entità non disponibili | Sessione scaduta senza refresh token, o disservizio cloud | Usa la riaautenticazione; controlla l'app |
 | La riaautenticazione fallisce | Refresh token revocato o ruotato altrove | Accedi di nuovo nell'app e copia una coppia nuova |
 | `code: 9` nei log | Sessione vendor scaduta | Atteso una volta; il rinnovo è automatico se c'è un refresh token |
@@ -176,7 +179,7 @@ Problema di sicurezza? Apri una **security advisory privata** su GitHub invece d
 ## Sviluppo
 
 ```sh
-python3 -m unittest discover -s tests -t . -v   # 23 test offline
+python3 -m unittest discover -s tests -t . -v   # 31 test offline
 ruff check . && ruff format --check .
 ```
 
